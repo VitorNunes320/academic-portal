@@ -177,8 +177,6 @@ Tipos aceitos: **JPEG, PNG, WEBP, GIF**. Limite: **5 MB**. Ao substituir uma fot
 │
 ├── .gitignore
 ├── docker-compose.yml      orquestra db + backend + frontend
-├── SPEC.md                 especificação completa
-├── VIDEO_SCRIPTS.md        roteiros dos vídeos
 └── README.md
 ```
 
