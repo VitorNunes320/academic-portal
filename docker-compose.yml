@@ -1,44 +1,54 @@
 services:
   db:
     image: postgres:16-alpine
-    container_name: crud-db
+    container_name: academic-portal-db
     environment:
-      POSTGRES_DB: cruddb
-      POSTGRES_USER: crud
-      POSTGRES_PASSWORD: crud
+      POSTGRES_DB: ${POSTGRES_DB:-academic_portal}
+      POSTGRES_USER: ${POSTGRES_USER:-academic}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-academic}
     ports:
       - "5432:5432"
     volumes:
-      - crud-pgdata:/var/lib/postgresql/data
+      - academic-portal-pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U crud -d cruddb"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-academic} -d ${POSTGRES_DB:-academic_portal}"]
       interval: 5s
       timeout: 5s
       retries: 10
 
   backend:
     build: ./backend
-    container_name: crud-backend
+    container_name: academic-portal-api
     depends_on:
       db:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: docker
-      POSTGRES_USER: crud
-      POSTGRES_PASSWORD: crud
+      POSTGRES_DB: ${POSTGRES_DB:-academic_portal}
+      POSTGRES_USER: ${POSTGRES_USER:-academic}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-academic}
+      JWT_SECRET: ${JWT_SECRET:-}
+      DEMO_ACCESS_CODE: ${DEMO_ACCESS_CODE:-demo1234}
     ports:
       - "8080:8080"
     volumes:
-      - crud-uploads:/data/uploads
+      - academic-portal-uploads:/data/uploads
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
 
   frontend:
     build: ./frontend
-    container_name: crud-frontend
+    container_name: academic-portal-web
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     ports:
       - "4200:80"
 
 volumes:
-  crud-pgdata:
-  crud-uploads:
+  academic-portal-pgdata:
+  academic-portal-uploads:
