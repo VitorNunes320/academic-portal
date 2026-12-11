@@ -1,13 +1,13 @@
 spring:
   application:
-    name: crud
+    name: academic-portal-api
   servlet:
     multipart:
       enabled: true
       max-file-size: 5MB
       max-request-size: 10MB
   datasource:
-    url: jdbc:h2:mem:cruddb;DB_CLOSE_DELAY=-1
+    url: jdbc:h2:mem:academicportal;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
     username: sa
     password:
     driver-class-name: org.h2.Driver
@@ -17,11 +17,24 @@ spring:
       path: /h2-console
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     show-sql: false
+    open-in-view: false
     properties:
       hibernate:
         format_sql: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration,classpath:db/seed
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when_authorized
 
 springdoc:
   swagger-ui:
@@ -45,3 +58,10 @@ app:
       - image/png
       - image/webp
       - image/gif
+  security:
+    jwt:
+      secret: ${JWT_SECRET:}
+      access-token-expiration-ms: ${JWT_ACCESS_EXPIRATION_MS:3600000}
+      refresh-token-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000}
+  demo:
+    access-code: ${DEMO_ACCESS_CODE:demo1234}

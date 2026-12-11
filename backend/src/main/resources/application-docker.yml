@@ -1,13 +1,12 @@
 spring:
   datasource:
-    url: jdbc:postgresql://db:5432/cruddb
-    username: ${POSTGRES_USER:crud}
-    password: ${POSTGRES_PASSWORD:crud}
+    url: jdbc:postgresql://db:5432/${POSTGRES_DB:academic_portal}
+    username: ${POSTGRES_USER:academic}
+    password: ${POSTGRES_PASSWORD:academic}
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
-      ddl-auto: update
-    database-platform: org.hibernate.dialect.PostgreSQLDialect
+      ddl-auto: validate
   h2:
     console:
       enabled: false

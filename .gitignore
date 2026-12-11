@@ -9,8 +9,8 @@ target/
 *.tar.gz
 !.mvn/wrapper/maven-wrapper.jar
 
-# Maven wrapper
-.mvn/
+# Maven wrapper (keep wrapper properties tracked)
+!.mvn/wrapper/maven-wrapper.properties
 
 # ── Node / Angular ────────────────────────────────────────────────────────────
 node_modules/
