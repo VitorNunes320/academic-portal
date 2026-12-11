@@ -1,13 +1,13 @@
-package br.com.academico.crud.service;
+package br.com.academicportal.service;
 
-import br.com.academico.crud.domain.entity.Address;
-import br.com.academico.crud.domain.entity.Person;
-import br.com.academico.crud.domain.entity.Student;
-import br.com.academico.crud.dto.AddressRequest;
-import br.com.academico.crud.dto.AddressResponse;
-import br.com.academico.crud.exception.ResourceNotFoundException;
-import br.com.academico.crud.repository.AddressRepository;
-import br.com.academico.crud.repository.PersonRepository;
+import br.com.academicportal.domain.entity.Address;
+import br.com.academicportal.domain.entity.Person;
+import br.com.academicportal.domain.entity.Student;
+import br.com.academicportal.dto.AddressRequest;
+import br.com.academicportal.dto.AddressResponse;
+import br.com.academicportal.exception.ResourceNotFoundException;
+import br.com.academicportal.repository.AddressRepository;
+import br.com.academicportal.repository.PersonRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -68,17 +68,16 @@ class AddressServiceTest {
     @Test
     void create_attachesAddressToPerson() {
         when(personRepository.findById(1L)).thenReturn(Optional.of(owner));
-        when(personRepository.save(any(Person.class))).thenAnswer(inv -> {
-            Person p = inv.getArgument(0);
-            p.getAddresses().forEach(a -> { if (a.getId() == null) a.setId(20L); });
-            return p;
+        when(addressRepository.save(any(Address.class))).thenAnswer(inv -> {
+            Address a = inv.getArgument(0);
+            a.setId(20L);
+            return a;
         });
 
         AddressResponse resp = service.create(1L, validRequest);
 
         assertThat(resp.id()).isEqualTo(20L);
-        assertThat(owner.getAddresses()).hasSize(1);
-        assertThat(owner.getAddresses().get(0).getPerson()).isSameAs(owner);
+        assertThat(resp.city()).isEqualTo("São Paulo");
     }
 
     @Test

@@ -1,13 +1,13 @@
-package br.com.academico.crud.service;
+package br.com.academicportal.service;
 
-import br.com.academico.crud.domain.entity.Student;
-import br.com.academico.crud.domain.enums.Status;
-import br.com.academico.crud.dto.AddressRequest;
-import br.com.academico.crud.dto.StudentRequest;
-import br.com.academico.crud.dto.StudentResponse;
-import br.com.academico.crud.exception.DuplicateResourceException;
-import br.com.academico.crud.exception.ResourceNotFoundException;
-import br.com.academico.crud.repository.StudentRepository;
+import br.com.academicportal.domain.entity.Student;
+import br.com.academicportal.domain.enums.Status;
+import br.com.academicportal.dto.AddressRequest;
+import br.com.academicportal.dto.StudentRequest;
+import br.com.academicportal.dto.StudentResponse;
+import br.com.academicportal.exception.DuplicateResourceException;
+import br.com.academicportal.exception.ResourceNotFoundException;
+import br.com.academicportal.repository.StudentRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -49,7 +49,7 @@ class StudentServiceTest {
                 "maria@example.com",
                 "STU-2026-001",
                 "https://cdn.example.com/p/1.jpg",
-                List.of(new AddressRequest("Rua A, 100", "São Paulo", "SP", "01234-567", "Brasil"))
+                List.of(new AddressRequest("Rua A, 100", "SÃ£o Paulo", "SP", "01234-567", "Brasil"))
         );
     }
 

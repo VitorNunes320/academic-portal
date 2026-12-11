@@ -1,12 +1,12 @@
-package br.com.academico.crud.service;
+package br.com.academicportal.service;
 
-import br.com.academico.crud.domain.entity.Professor;
-import br.com.academico.crud.domain.enums.Status;
-import br.com.academico.crud.dto.ProfessorRequest;
-import br.com.academico.crud.dto.ProfessorResponse;
-import br.com.academico.crud.exception.DuplicateResourceException;
-import br.com.academico.crud.exception.ResourceNotFoundException;
-import br.com.academico.crud.repository.ProfessorRepository;
+import br.com.academicportal.domain.entity.Professor;
+import br.com.academicportal.domain.enums.Status;
+import br.com.academicportal.dto.ProfessorRequest;
+import br.com.academicportal.dto.ProfessorResponse;
+import br.com.academicportal.exception.DuplicateResourceException;
+import br.com.academicportal.exception.ResourceNotFoundException;
+import br.com.academicportal.repository.ProfessorRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -38,7 +38,7 @@ class ProfessorServiceTest {
     @BeforeEach
     void setUp() {
         validRequest = new ProfessorRequest(
-                "João Souza",
+                "JoÃ£o Souza",
                 "+5511777776666",
                 "joao@example.com",
                 new BigDecimal("8500.00"),
