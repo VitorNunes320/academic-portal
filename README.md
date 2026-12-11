@@ -2,94 +2,94 @@
 
 [![CI](https://github.com/VitorNunes320/academic-portal/actions/workflows/ci.yml/badge.svg)](https://github.com/VitorNunes320/academic-portal/actions/workflows/ci.yml)
 
-Aplicação full stack para gestão acadêmica construída com Java 21, Spring Boot 3, Angular 18 e PostgreSQL 16. O sistema cobre cadastro de estudantes e professores, gestão de turmas e matrículas com controle de vagas, lançamento de notas, dashboard de indicadores e autenticação stateless via JWT com controle de acesso por perfil (RBAC).
+Full-stack academic management web application built with Java 21, Spring Boot 3, Angular 18, and PostgreSQL 16. It covers student and professor registration, course catalog and enrollment management with seat capacity rules, grade tracking, an academic KPI dashboard, and stateless JWT authentication with role-based access control (RBAC).
 
-## Arquitetura
+## Architecture
 
 ```mermaid
 flowchart LR
     Web["Angular 18 + Material (nginx :4200)"] -->|/api & /uploads| Api["Spring Boot 3 API (Java 21 :8080)"]
     Api --> Db[("PostgreSQL 16")]
     Api --> Uploads["Volume /data/uploads"]
-    Web -.->|Consulta CEP| ViaCEP["ViaCEP API"]
+    Web -.->|Postal code lookup| ViaCEP["ViaCEP API"]
 ```
 
-## Funcionalidades principais
+## Key features
 
-- Autenticação JWT com access token, refresh token e perfis de acesso (`ADMIN`, `PROFESSOR`, `STUDENT`).
-- Dashboard acadêmico com indicadores de estudantes ativos, professores, turmas, matrículas, ocupação média e média geral de notas.
-- Gestão de turmas e matrículas com regras de negócio no backend: bloqueio de matrícula duplicada, limite de capacidade por turma, lançamento de notas (0 a 10) e liberação de vaga ao trancar matrícula.
-- Cadastro de estudantes, professores e múltiplos endereços com herança JPA (`JOINED`), soft delete e restauração (`/restore`).
-- Busca com debounce no frontend e filtros dinâmicos via JPA Specifications no backend.
-- Upload de foto de estudantes com validação de content-type, limite de 5 MB, nomes em UUID e remoção do arquivo anterior após persistência.
-- Preenchimento automático de endereço via ViaCEP no formulário com máscara de CEP, telefone e salário em BRL.
-- Migrations versionadas com Flyway, schema validado pelo Hibernate (`ddl-auto: validate`), auditoria (`createdAt` / `updatedAt`) e healthchecks via Spring Boot Actuator.
+- Stateless JWT authentication with access tokens, refresh tokens, and RBAC (`ADMIN`, `PROFESSOR`, `STUDENT`).
+- Academic dashboard displaying active students, professors, courses, enrollments, average occupancy rate, and overall average grade.
+- Course and enrollment management with backend business rules: duplicate enrollment prevention, seat capacity enforcement, grade updates (0 to 10), and seat release when dropping an enrollment.
+- Student, professor, and multi-address management using JPA `JOINED` inheritance, soft delete, and restore (`/restore`).
+- Debounced search in Angular backed by dynamic JPA Specifications in Spring Data.
+- Student profile photo upload with content-type validation, 5 MB limit, UUID filenames, and safe cleanup of replaced files after persistence.
+- Automatic Brazilian postal code (CEP) lookup via ViaCEP alongside input masks for CEP, phone numbers, and BRL salaries.
+- Versioned database migrations with Flyway, Hibernate schema validation (`ddl-auto: validate`), JPA auditing (`createdAt` / `updatedAt`), and Spring Boot Actuator health checks.
 
-## Stack
+## Tech stack
 
 Backend (`/backend`):
-- Java 21 (LTS) e Spring Boot 3.3.5 (Web, Data JPA, Validation, Security, Actuator)
-- Flyway + PostgreSQL 16 (produção/Docker) + H2 em modo PostgreSQL (desenvolvimento/testes rápidos)
-- JWT com JJWT 0.12.6 e senhas com BCrypt
-- OpenAPI 3 / Swagger UI (`springdoc-openapi`) com autenticação Bearer configurada
-- JUnit 5, Mockito, AssertJ, MockMvc e Testcontainers (PostgreSQL)
+- Java 21 (LTS) and Spring Boot 3.3.5 (Web, Data JPA, Validation, Security, Actuator)
+- Flyway + PostgreSQL 16 (Docker/production) + H2 in PostgreSQL mode (local dev and fast tests)
+- JWT via JJWT 0.12.6 and BCrypt password hashing
+- OpenAPI 3 / Swagger UI (`springdoc-openapi`) with Bearer token support and full endpoint documentation
+- JUnit 5, Mockito, AssertJ, MockMvc, and Testcontainers (PostgreSQL)
 
 Frontend (`/frontend`):
-- Angular 18 (standalone components, signals e lazy routing)
-- Angular Material + Reactive Forms + RxJS
-- HTTP interceptors para token JWT (com refresh automático em 401) e tratamento global de erros em RFC 7807
-- Karma + Jasmine (ChromeHeadless) e nginx como proxy reverso
+- Angular 18 (standalone components, signals, lazy routing)
+- Angular Material, Reactive Forms, and RxJS
+- HTTP interceptors for JWT injection (with automatic 401 refresh) and global RFC 7807 error handling
+- Karma + Jasmine (`ChromeHeadless`) and nginx reverse proxy
 
-Infra e CI:
-- Docker e Docker Compose com healthchecks encadeados (`db` -> `backend` -> `frontend`)
-- GitHub Actions executando testes unitários, MockMvc, Testcontainers com PostgreSQL real, build de produção do Angular e testes do frontend
+Infrastructure and CI:
+- Docker and Docker Compose with chained health checks (`db` -> `backend` -> `frontend`)
+- GitHub Actions running unit tests, MockMvc integration tests, Testcontainers against PostgreSQL 16, Angular production build, and frontend unit specs
 
-## Como executar
+## Running the project
 
-### Com Docker Compose (recomendado)
+### With Docker Compose (recommended)
 
-Copie o arquivo de exemplo se quiser customizar variáveis de ambiente:
+Copy the environment template if you want to customize database or security variables:
 
 ```bash
 cp .env.example .env
 docker compose up --build
 ```
 
-Serviços disponíveis:
+Available services:
 
-| Serviço | Endereço |
+| Service | URL |
 | --- | --- |
 | Frontend | http://localhost:4200 |
 | Backend API | http://localhost:8080/api/v1 |
 | Swagger UI | http://localhost:8080/swagger-ui.html |
-| Healthcheck | http://localhost:8080/actuator/health |
+| Health check | http://localhost:8080/actuator/health |
 
-Para parar e remover volumes:
+Stop containers and remove volumes:
 
 ```bash
 docker compose down -v
 ```
 
-### Contas de demonstração
+### Demo accounts
 
-Ao subir fora do perfil `test`, a aplicação cria dados iniciais via Flyway (professores, estudantes, turmas e matrículas) e três contas demo na tela de login. O código de acesso padrão é controlado pela variável `DEMO_ACCESS_CODE` (veja `.env.example`), e a tela de login também oferece botões de acesso rápido para cada perfil:
+Outside the `test` profile, Flyway seeds sample professors, students, courses, and enrollments, and the application creates three demo accounts. The default access code is controlled by `DEMO_ACCESS_CODE` (see `.env.example`), and the login screen provides quick-fill buttons for each role:
 
-| Perfil | E-mail | Permissões |
+| Role | Email | Permissions |
 | --- | --- | --- |
-| `ADMIN` | `admin@academicportal.edu.br` | Acesso total (inclui professores, soft delete e restauração) |
-| `PROFESSOR` | `professor@academicportal.edu.br` | Gestão de turmas, estudantes, matrículas e notas |
-| `STUDENT` | `student@academicportal.edu.br` | Consulta de dashboard, turmas, estudantes e matrículas |
+| `ADMIN` | `admin@academicportal.edu.br` | Full access, including professors, soft delete, and restore |
+| `PROFESSOR` | `professor@academicportal.edu.br` | Manage courses, students, enrollments, and grades |
+| `STUDENT` | `student@academicportal.edu.br` | Read dashboard, courses, students, and enrollments |
 
-### Execução local sem Docker
+### Local development without Docker
 
-Backend (requer Java 21):
+Backend (requires Java 21):
 
 ```bash
 cd backend
 ./mvnw spring-boot:run
 ```
 
-Frontend (requer Node 20+):
+Frontend (requires Node 20+):
 
 ```bash
 cd frontend
@@ -97,55 +97,55 @@ npm ci
 npm start
 ```
 
-## Testes
+## Testing
 
-Backend (unitários + integração MockMvc):
+Backend unit and MockMvc integration tests:
 
 ```bash
 cd backend
 ./mvnw test
 ```
 
-Backend com PostgreSQL real via Testcontainers (requer Docker):
+Backend integration tests against real PostgreSQL via Testcontainers (requires Docker):
 
 ```bash
 cd backend
 ./mvnw test -Ppostgres-it
 ```
 
-Frontend (Karma + ChromeHeadless):
+Frontend unit tests (Karma + ChromeHeadless):
 
 ```bash
 cd frontend
 npm run test:ci
 ```
 
-## Principais endpoints
+## API overview
 
-Base: `/api/v1`
+Base path: `/api/v1`
 
-| Método | Rota | Descrição |
+| Method | Path | Description |
 | --- | --- | --- |
-| POST | `/auth/login` | Autentica e retorna access + refresh token |
-| POST | `/auth/register` | Cria conta de estudante |
-| POST | `/auth/refresh` | Renova tokens via refresh token |
-| GET | `/auth/me` | Perfil do usuário autenticado |
-| GET | `/dashboard/summary` | KPIs acadêmicos e ocupação das turmas |
-| GET / POST | `/students` | Lista paginada com filtro `?search=` / cria estudante |
-| GET / PUT / DELETE | `/students/{id}` | Detalhe, atualização e soft delete |
-| POST | `/students/{id}/restore` | Restaura estudante desabilitado |
-| POST / DELETE | `/students/{id}/photo` | Upload e remoção de foto (multipart) |
-| GET / POST / PUT / DELETE | `/professors` | Gestão de professores (escrita restrita a `ADMIN`) |
-| GET / POST / PUT / DELETE | `/courses` | Gestão de turmas com cálculo de vagas e ocupação |
-| GET / POST | `/enrollments` | Lista e cria matrículas validando capacidade e duplicidade |
-| PATCH | `/enrollments/{id}/grade` | Lança nota (0 a 10) e atualiza status |
-| DELETE | `/enrollments/{id}` | Tranca matrícula e libera a vaga na turma |
-| GET / POST / PUT / DELETE | `/persons/{personId}/addresses` | Endereços vinculados a uma pessoa |
+| POST | `/auth/login` | Authenticate and issue access + refresh tokens |
+| POST | `/auth/register` | Register a new `STUDENT` account |
+| POST | `/auth/refresh` | Exchange a valid refresh token for a new token pair |
+| GET | `/auth/me` | Return the currently authenticated user profile |
+| GET | `/dashboard/summary` | Academic KPIs and course occupancy overview |
+| GET / POST | `/students` | Paginated list with `?search=` filter / create student |
+| GET / PUT / DELETE | `/students/{id}` | Retrieve, update, or soft-delete a student |
+| POST | `/students/{id}/restore` | Restore a disabled student |
+| POST / DELETE | `/students/{id}/photo` | Upload or remove a student profile photo (multipart) |
+| GET / POST / PUT / DELETE | `/professors` | Manage professors (write access restricted to `ADMIN`) |
+| GET / POST / PUT / DELETE | `/courses` | Manage courses with live seat and occupancy metrics |
+| GET / POST | `/enrollments` | List and create enrollments with capacity and duplicate checks |
+| PATCH | `/enrollments/{id}/grade` | Assign grade (0 to 10) and update enrollment status |
+| DELETE | `/enrollments/{id}` | Drop an enrollment and free the course seat |
+| GET / POST / PUT / DELETE | `/persons/{personId}/addresses` | Manage addresses linked to a student or professor |
 
-## Decisões técnicas
+## Technical decisions
 
-- Schema gerenciado exclusivamente por Flyway (`V1__initial_schema.sql` e `db/seed/V2__seed_data.sql`), com `ddl-auto: validate` para garantir alinhamento entre entidades JPA e banco.
-- `JWT_SECRET` nunca é versionado no repositório: quando ausente em ambiente local, o `JwtService` gera uma chave HS256 efêmera em memória.
-- Erros padronizados em RFC 7807 (`ProblemDetail`) via `@RestControllerAdvice` e handlers dedicados para 401/403 no Spring Security.
-- DTOs modelados como Java `record` com Bean Validation e mapeamento explícito.
-- Testes de integração separados por perfil: suíte rápida em H2 (modo PostgreSQL) no fluxo local e suíte Testcontainers contra `postgres:16-alpine` no CI.
+- Database schema is managed exclusively by Flyway (`V1__initial_schema.sql` and `db/seed/V2__seed_data.sql`), paired with `ddl-auto: validate` so JPA mappings stay strictly aligned with SQL migrations.
+- `JWT_SECRET` is never committed to the repository. When omitted in local development, `JwtService` generates an ephemeral HS256 signing key in memory.
+- Errors follow RFC 7807 (`ProblemDetail`) via `@RestControllerAdvice`, including dedicated 401 and 403 JSON handlers in Spring Security.
+- DTOs use Java `record` types with Bean Validation and explicit mapping methods.
+- Integration tests are split by profile: a fast H2 (PostgreSQL compatibility mode) suite for local iteration, plus a Testcontainers suite targeting `postgres:16-alpine` in CI.
