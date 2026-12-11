@@ -10,11 +10,15 @@ export class ProfessorService {
   private readonly http = inject(HttpClient);
   private readonly base = `${environment.apiBaseUrl}/professors`;
 
-  list(page = 0, size = 10, includeDisabled = false): Observable<Page<Professor>> {
-    const params = new HttpParams()
+  list(page = 0, size = 10, includeDisabled = false, search = '', sort = 'name,asc'): Observable<Page<Professor>> {
+    let params = new HttpParams()
       .set('page', page)
       .set('size', size)
-      .set('includeDisabled', includeDisabled);
+      .set('includeDisabled', includeDisabled)
+      .set('sort', sort);
+    if (search.trim()) {
+      params = params.set('search', search.trim());
+    }
     return this.http.get<Page<Professor>>(this.base, { params });
   }
 

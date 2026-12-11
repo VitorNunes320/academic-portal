@@ -1,10 +1,13 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatSnackBar } from '@angular/material/snack-bar';
+
+import { ViaCepService } from '../core/viacep.service';
 
 export function emptyAddressGroup(fb: FormBuilder): FormGroup {
   return fb.group({
@@ -47,6 +50,21 @@ export function emptyAddressGroup(fb: FormBuilder): FormGroup {
                 </button>
               </div>
               <div class="address-grid">
+                <mat-form-field>
+                  <mat-label>CEP (busca automática ViaCEP)</mat-label>
+                  <input matInput formControlName="zipCode" maxlength="9" placeholder="00000-000"
+                         (input)="maskCep($event, i)">
+                  <button mat-icon-button matSuffix type="button"
+                          [disabled]="lookingUpIndex() === i"
+                          (click)="lookupCep(i)"
+                          aria-label="Buscar CEP">
+                    <mat-icon>{{ lookingUpIndex() === i ? 'hourglass_top' : 'search' }}</mat-icon>
+                  </button>
+                </mat-form-field>
+                <mat-form-field>
+                  <mat-label>País</mat-label>
+                  <input matInput formControlName="country" maxlength="60">
+                </mat-form-field>
                 <mat-form-field class="span-2">
                   <mat-label>Rua / Logradouro</mat-label>
                   <input matInput formControlName="street" maxlength="200">
@@ -59,15 +77,6 @@ export function emptyAddressGroup(fb: FormBuilder): FormGroup {
                   <mat-label>Estado</mat-label>
                   <input matInput formControlName="state" maxlength="60">
                 </mat-form-field>
-                <mat-form-field>
-                  <mat-label>CEP</mat-label>
-                  <input matInput formControlName="zipCode" maxlength="9" placeholder="00000-000"
-                         (input)="maskCep($event, i)">
-                </mat-form-field>
-                <mat-form-field>
-                  <mat-label>País</mat-label>
-                  <input matInput formControlName="country" maxlength="60">
-                </mat-form-field>
               </div>
             </div>
           }
@@ -76,50 +85,33 @@ export function emptyAddressGroup(fb: FormBuilder): FormGroup {
     </div>
   `,
   styles: [`
-    .addresses-section {
-      margin-top: 24px;
-    }
-
+    .addresses-section { margin-top: 24px; }
     .section-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       margin-bottom: 16px;
-
-      h3 {
-        margin: 0;
-        font-weight: 500;
-      }
+      h3 { margin: 0; font-weight: 500; }
     }
-
     .address-card {
       background: #f5f5f5;
       border-radius: 8px;
       padding: 16px;
       margin-bottom: 12px;
     }
-
     .address-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       margin-bottom: 12px;
     }
-
     .address-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 12px;
     }
-
-    .span-2 {
-      grid-column: span 2;
-    }
-
-    mat-form-field {
-      width: 100%;
-    }
-
+    .span-2 { grid-column: span 2; }
+    mat-form-field { width: 100%; }
     .empty-state {
       padding: 24px;
       text-align: center;
@@ -130,7 +122,11 @@ export function emptyAddressGroup(fb: FormBuilder): FormGroup {
   `]
 })
 export class AddressFormComponent {
+  private readonly viaCep = inject(ViaCepService);
+  private readonly snackBar = inject(MatSnackBar);
+
   readonly parentGroup = input.required<FormGroup>();
+  readonly lookingUpIndex = signal<number | null>(null);
 
   formArray(): FormArray {
     return this.parentGroup().get('addresses') as FormArray;
@@ -146,10 +142,35 @@ export class AddressFormComponent {
   }
 
   maskCep(event: Event, index: number) {
-    const input = event.target as HTMLInputElement;
-    const d = input.value.replace(/\D/g, '').slice(0, 8);
+    const inputEl = event.target as HTMLInputElement;
+    const d = inputEl.value.replace(/\D/g, '').slice(0, 8);
     const formatted = d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
-    input.value = formatted;
+    inputEl.value = formatted;
     (this.formArray().at(index) as FormGroup).get('zipCode')!.setValue(formatted, { emitEvent: false });
+
+    if (d.length === 8) {
+      this.lookupCep(index);
+    }
+  }
+
+  lookupCep(index: number) {
+    const group = this.formArray().at(index) as FormGroup;
+    const zip = String(group.get('zipCode')?.value ?? '');
+    if (zip.replace(/\D/g, '').length !== 8) return;
+
+    this.lookingUpIndex.set(index);
+    this.viaCep.lookup(zip).subscribe(res => {
+      this.lookingUpIndex.set(null);
+      if (!res) {
+        this.snackBar.open('CEP não encontrado no ViaCEP', 'OK', { duration: 2500 });
+        return;
+      }
+      group.patchValue({
+        street: res.street || group.get('street')?.value,
+        city: res.city || group.get('city')?.value,
+        state: res.state || group.get('state')?.value,
+        country: 'Brasil'
+      });
+    });
   }
 }
