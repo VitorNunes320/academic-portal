@@ -51,7 +51,7 @@ export function emptyAddressGroup(fb: FormBuilder): FormGroup {
               </div>
               <div class="address-grid">
                 <mat-form-field>
-                  <mat-label>CEP (busca automática ViaCEP)</mat-label>
+                  <mat-label>CEP</mat-label>
                   <input matInput formControlName="zipCode" maxlength="9" placeholder="00000-000"
                          (input)="maskCep($event, i)">
                   <button mat-icon-button matSuffix type="button"
