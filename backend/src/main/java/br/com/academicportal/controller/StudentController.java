@@ -3,7 +3,13 @@ package br.com.academicportal.controller;
 import br.com.academicportal.dto.StudentRequest;
 import br.com.academicportal.dto.StudentResponse;
 import br.com.academicportal.service.StudentService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
@@ -25,6 +31,7 @@ import java.net.URI;
 
 @RestController
 @RequestMapping("/api/v1/students")
+@Tag(name = "Students", description = "Student registration, search, soft delete, restore, and profile photo management")
 public class StudentController {
 
     private final StudentService service;
@@ -34,6 +41,16 @@ public class StudentController {
     }
 
     @PostMapping
+    @Operation(
+            summary = "Create student",
+            description = "Creates a new student with optional nested addresses. Requires ADMIN or PROFESSOR role."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Student created"),
+            @ApiResponse(responseCode = "400", description = "Validation error"),
+            @ApiResponse(responseCode = "403", description = "Requires ADMIN or PROFESSOR role"),
+            @ApiResponse(responseCode = "409", description = "Email or student number already in use")
+    })
     public ResponseEntity<StudentResponse> create(@Valid @RequestBody StudentRequest req,
                                                   UriComponentsBuilder uriBuilder) {
         StudentResponse created = service.create(req);
@@ -42,41 +59,106 @@ public class StudentController {
     }
 
     @GetMapping
-    public Page<StudentResponse> list(Pageable pageable,
-                                      @RequestParam(defaultValue = "false") boolean includeDisabled,
-                                      @RequestParam(required = false) String search) {
+    @Operation(
+            summary = "List students",
+            description = "Returns a paginated list of students with optional search by name, email, or student number."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Page of students returned"),
+            @ApiResponse(responseCode = "401", description = "Authentication required")
+    })
+    public Page<StudentResponse> list(
+            @ParameterObject Pageable pageable,
+            @Parameter(description = "Include soft-deleted (DISABLE) students")
+            @RequestParam(defaultValue = "false") boolean includeDisabled,
+            @Parameter(description = "Case-insensitive search across name, email, and student number")
+            @RequestParam(required = false) String search) {
         return service.findAll(pageable, includeDisabled, search);
     }
 
     @GetMapping("/{id}")
-    public StudentResponse findById(@PathVariable Long id) {
+    @Operation(summary = "Get student by ID", description = "Returns full student details including addresses and audit timestamps.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Student found"),
+            @ApiResponse(responseCode = "404", description = "Student not found")
+    })
+    public StudentResponse findById(@Parameter(description = "Student ID") @PathVariable Long id) {
         return service.findById(id);
     }
 
     @PutMapping("/{id}")
-    public StudentResponse update(@PathVariable Long id, @Valid @RequestBody StudentRequest req) {
+    @Operation(
+            summary = "Update student",
+            description = "Updates student data and replaces the address list. Requires ADMIN or PROFESSOR role."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Student updated"),
+            @ApiResponse(responseCode = "400", description = "Validation error"),
+            @ApiResponse(responseCode = "403", description = "Requires ADMIN or PROFESSOR role"),
+            @ApiResponse(responseCode = "404", description = "Student not found"),
+            @ApiResponse(responseCode = "409", description = "Email or student number already in use")
+    })
+    public StudentResponse update(@Parameter(description = "Student ID") @PathVariable Long id,
+                                  @Valid @RequestBody StudentRequest req) {
         return service.update(id, req);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
+    @Operation(
+            summary = "Soft-delete student",
+            description = "Marks student status as DISABLE without removing data. Requires ADMIN role."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Student disabled"),
+            @ApiResponse(responseCode = "403", description = "Requires ADMIN role"),
+            @ApiResponse(responseCode = "404", description = "Student not found")
+    })
+    public ResponseEntity<Void> delete(@Parameter(description = "Student ID") @PathVariable Long id) {
         service.softDelete(id);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{id}/restore")
-    public StudentResponse restore(@PathVariable Long id) {
+    @Operation(
+            summary = "Restore disabled student",
+            description = "Restores a disabled student back to ACTIVE status. Requires ADMIN role."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Student restored"),
+            @ApiResponse(responseCode = "403", description = "Requires ADMIN role"),
+            @ApiResponse(responseCode = "404", description = "Student not found")
+    })
+    public StudentResponse restore(@Parameter(description = "Student ID") @PathVariable Long id) {
         return service.restore(id);
     }
 
     @PostMapping(value = "/{id}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public StudentResponse uploadPhoto(@PathVariable Long id,
+    @Operation(
+            summary = "Upload student photo",
+            description = "Uploads JPEG, PNG, WEBP, or GIF up to 5 MB and replaces any previous photo. Requires ADMIN or PROFESSOR role."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Photo uploaded and linked to student"),
+            @ApiResponse(responseCode = "400", description = "Unsupported file type or empty file"),
+            @ApiResponse(responseCode = "403", description = "Requires ADMIN or PROFESSOR role"),
+            @ApiResponse(responseCode = "404", description = "Student not found")
+    })
+    public StudentResponse uploadPhoto(@Parameter(description = "Student ID") @PathVariable Long id,
                                        @RequestPart("file") MultipartFile file) {
         return service.uploadPhoto(id, file);
     }
 
     @DeleteMapping("/{id}/photo")
-    public StudentResponse deletePhoto(@PathVariable Long id) {
+    @Operation(
+            summary = "Delete student photo",
+            description = "Removes the student's stored photo file and clears the photo field. Requires ADMIN or PROFESSOR role."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Photo removed"),
+            @ApiResponse(responseCode = "403", description = "Requires ADMIN or PROFESSOR role"),
+            @ApiResponse(responseCode = "404", description = "Student not found")
+    })
+    public StudentResponse deletePhoto(@Parameter(description = "Student ID") @PathVariable Long id) {
         return service.deletePhoto(id);
     }
 }
